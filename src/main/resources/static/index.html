@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>悦选商城 · AI 智能客服用例演示</title>
+<style>
+  :root{
+    --brand:#ff5b2e; --brand-soft:#fff1ec; --ink:#1b1f24; --ink-2:#5b6470;
+    --line:#e8ebef; --bg:#f6f7f9; --ok:#16a34a; --warn:#d97706; --danger:#dc2626;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,"PingFang SC","Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--ink)}
+  header{height:56px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 20px;gap:14px}
+  .logo{width:26px;height:26px;border-radius:7px;background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
+  .title{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:520px}
+  .sub{font-size:12px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:520px}
+  nav{display:flex;gap:6px;margin-left:24px}
+  nav button{border:0;background:transparent;padding:7px 14px;border-radius:8px;font-size:13px;color:var(--ink-2);cursor:pointer}
+  nav button.on{background:var(--brand-soft);color:var(--brand);font-weight:600}
+  main{padding:18px;max-width:1180px;margin:0 auto}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px}
+  .grid{display:grid;grid-template-columns:1fr 320px;gap:16px}
+  .pane{display:none}
+  .pane.on{display:block}
+  /* 聊天 */
+  .chat-head{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;font-size:13px}
+  .tag{font-size:12px;background:#f1f3f6;color:var(--ink-2);padding:3px 8px;border-radius:999px}
+  #log{height:calc(100vh - 212px);min-height:240px;overflow:auto;padding:16px}
+  .msg{display:flex;gap:10px;margin-bottom:14px;align-items:flex-start}
+  .avatar{width:28px;height:28px;border-radius:50%;flex:0 0 28px;display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff}
+  .me .avatar{background:#8b95a5}
+  .bot .avatar{background:var(--brand)}
+  .bubble{background:#f4f5f7;border-radius:10px;padding:10px 12px;font-size:13.5px;line-height:1.65;white-space:pre-wrap;max-width:640px}
+  .me .bubble{background:var(--brand);color:#fff}
+  .bot .bubble{background:#fff;border:1px solid var(--line)}
+  .sys{text-align:center;font-size:12px;color:#8b95a5;margin:8px 0}
+  .cite{display:inline-block;font-size:11px;color:var(--brand);background:var(--brand-soft);border-radius:4px;padding:0 4px;margin:0 1px}
+  .composer{border-top:1px solid var(--line);padding:12px 16px;display:flex;gap:10px}
+  .composer input{flex:1;border:1px solid var(--line);border-radius:9px;padding:10px 12px;font-size:13.5px;outline:none}
+  .composer input:focus{border-color:var(--brand)}
+  .btn{background:var(--brand);color:#fff;border:0;border-radius:9px;padding:0 18px;font-size:13.5px;cursor:pointer}
+  .btn:disabled{opacity:.5;cursor:default}
+  .btn-ghost{background:#fff;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:7px 12px;font-size:12.5px;cursor:pointer}
+  /* 侧栏 */
+  .side{padding:14px 16px}
+  .side h4{margin:0 0 10px;font-size:12px;color:var(--ink-2);font-weight:600;letter-spacing:.02em}
+  .kv{display:flex;justify-content:space-between;font-size:12.5px;padding:5px 0;border-bottom:1px dashed var(--line)}
+  .kv span:last-child{color:var(--ink-2);font-family:ui-monospace,Menlo,monospace}
+  .quick{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+  .quick button{text-align:left;background:#fafbfc;border:1px solid var(--line);border-radius:9px;padding:9px 11px;font-size:12.5px;cursor:pointer;color:var(--ink)}
+  .quick button:hover{border-color:var(--brand);color:var(--brand)}
+  .quick small{display:block;color:#8b95a5;font-size:11px;margin-top:3px}
+  /* 检索 */
+  .searchbar{display:flex;gap:10px;padding:16px;border-bottom:1px solid var(--line)}
+  .searchbar input{flex:1;border:1px solid var(--line);border-radius:9px;padding:10px 12px;font-size:13.5px;outline:none}
+  #hits{padding:14px 16px}
+  .hit{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
+  .hit .h{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+  .hit .no{font-weight:600;color:var(--brand);font-size:12.5px}
+  .score{font-size:11.5px;color:var(--ink-2);font-family:ui-monospace,Menlo,monospace}
+  .snippet{font-size:12.5px;line-height:1.6;color:#3d444d;white-space:pre-wrap;max-height:96px;overflow:hidden}
+  /* 审批 */
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:11px 14px;text-align:left;border-bottom:1px solid var(--line)}
+  th{font-size:12px;color:var(--ink-2);font-weight:600;background:#fafbfc}
+  .pill{font-size:11.5px;padding:2px 8px;border-radius:999px;font-weight:600}
+  .pill.HIGH{background:#fdecec;color:var(--danger)}
+  .pill.MEDIUM{background:#fef3c7;color:var(--warn)}
+  .empty{padding:40px;text-align:center;color:#8b95a5;font-size:13px}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:16px}
+  .stat{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#fafbfc}
+  .stat b{display:block;font-size:20px;line-height:1.3}
+  .stat span{font-size:11.5px;color:var(--ink-2)}
+  .toast{position:fixed;right:20px;bottom:20px;background:#111827;color:#fff;padding:10px 16px;border-radius:9px;font-size:13px;opacity:0;transition:.25s}
+  .toast.on{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">悦</div>
+  <div>
+    <div class="title">悦选商城 · AI 智能客服 Agent</div>
+    <div class="sub">Java 17 + Spring Boot 3.4 + Spring AI ｜ 本地环境</div>
+  </div>
+  <nav>
+    <button class="on" data-pane="chat">客服对话</button>
+    <button data-pane="rag">知识库检索</button>
+    <button data-pane="audit">坐席审批</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ========== 对话 ========== -->
+  <section class="pane on" id="pane-chat">
+    <div class="grid">
+      <div class="card">
+        <div class="chat-head">
+          <div>在线客服 · 小悦</div>
+          <div class="tag" id="sessTag">会话未创建</div>
+        </div>
+        <div id="log">
+          <div class="sys">已接入悦选商城售后知识库，可咨询退换货、运费、发票等政策</div>
+        </div>
+        <div class="composer">
+          <input id="q" placeholder="输入问题，例如：商品拆了包装还能退吗？" autocomplete="off">
+          <button class="btn" id="send">发送</button>
+        </div>
+      </div>
+
+      <div class="card side">
+        <h4>会话信息</h4>
+        <div class="kv"><span>用户</span><span>1001 张三</span></div>
+        <div class="kv"><span>会话 ID</span><span id="sid">-</span></div>
+        <div class="kv"><span>记忆存储</span><span>Redis · 20 条</span></div>
+        <h4 style="margin-top:18px">快捷场景（点一下自动发送）</h4>
+        <div class="quick">
+          <button data-q="商品拆开包装了还能七天无理由退货吗">
+            政策问答 · RAG 检索<small>向量 + 关键词双路召回，回答带引用编号</small>
+          </button>
+          <button data-q="帮我看下我的订单物流到哪了" data-mode="sync">
+            订单查询 · 工具调用<small>模型自主调用 @Tool 查订单，userId 从上下文取</small>
+          </button>
+          <button data-q="订单 SN20261201004 我要退货，不想要了" data-mode="sync">
+            大额退款 · 转人工<small>金额超阈值 → 挂起，进坐席审批队列</small>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== 检索 ========== -->
+  <section class="pane" id="pane-rag">
+    <div class="card">
+      <div class="searchbar">
+        <input id="rq" placeholder="输入检索语句，直接看召回结果（向量 Top20 + 关键词 Top20 → RRF 融合 Top8）" value="七天无理由退货的条件">
+        <button class="btn" id="rsearch">检索</button>
+      </div>
+      <div id="hits"><div class="empty">输入问题后点击检索，可直接看到命中片段与相似度</div></div>
+    </div>
+  </section>
+
+  <!-- ========== 审批 ========== -->
+  <section class="pane" id="pane-audit">
+    <div class="card">
+      <div class="chat-head">
+        <div>坐席工作台 · 高风险退款待审队列</div>
+        <button class="btn-ghost" id="refresh">刷新</button>
+      </div>
+      <div id="audit"><div class="empty">暂无待审任务</div></div>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+const USER_ID = '1001';
+let sessionId = null;
+
+/* ---------- 小工具 ---------- */
+const $ = s => document.querySelector(s);
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),1800);}
+function esc(s){return (s||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+
+/* ---------- Tab 切换 ---------- */
+document.querySelectorAll('nav button').forEach(b=>{
+  b.onclick=()=>{
+    document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));
+    document.querySelectorAll('.pane').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');
+    $('#pane-'+b.dataset.pane).classList.add('on');
+    if(b.dataset.pane==='audit') loadAudit();
+  };
+});
+
+/* ---------- 建会话 ---------- */
+async function ensureSession(){
+  if(sessionId) return sessionId;
+  const r = await fetch('/api/session',{method:'POST',headers:{'X-User-Id':USER_ID}});
+  const j = await r.json();
+  sessionId = j.data.sessionId;
+  $('#sid').textContent = sessionId.slice(0,8)+'…';
+  $('#sessTag').textContent = '会话已建立';
+  return sessionId;
+}
+
+/* ---------- 气泡 ---------- */
+function addMsg(who, text){
+  const wrap = document.createElement('div');
+  wrap.className = 'msg '+who;
+  const av = document.createElement('div');
+  av.className = 'avatar';
+  av.textContent = who==='me' ? '我' : 'AI';
+  const bub = document.createElement('div');
+  bub.className = 'bubble';
+  bub.textContent = text;
+  wrap.append(av,bub);
+  $('#log').appendChild(wrap);
+  $('#log').scrollTop = $('#log').scrollHeight;
+  return bub;
+}
+// 把回答里的 [1][2] 渲染成引用角标，**加粗** 渲染成重点
+function renderCitations(el, text){
+  let html = esc(text)
+    .replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')                       // **加粗**
+    .replace(/\[(\d+)\]/g,'<span class="cite">[$1]</span>');     // [1] 引用角标
+  el.innerHTML = html;
+  $('#log').scrollTop = $('#log').scrollHeight;
+}
+
+/* ---------- 发送（SSE 流式，失败自动降级同步） ---------- */
+let busy = false;
+
+// 同步兜底：某些浏览器对 POST 流式读取不稳定时退回普通接口，保证演示不中断
+async function syncAnswer(sid, question, bub){
+  const r = await fetch('/api/chat',{
+    method:'POST',
+    headers:{'Content-Type':'application/json','X-User-Id':USER_ID},
+    body: JSON.stringify({sessionId: sid, question})
+  });
+  const j = await r.json();
+  renderCitations(bub, j.data || ('（返回异常：'+j.msg+'）'));
+}
+
+let lastMode = 'stream';
+async function send(mode){
+  mode = mode || lastMode; lastMode = mode;
+  const input = $('#q');
+  const question = input.value.trim();
+  if(!question || busy) return;
+  busy = true; $('#send').disabled = true; input.value='';
+  addMsg('me', question);
+  const bub = addMsg('bot','');
+  let buf = '';
+
+  // 同步模式：用于「工具调用」类问题。Spring AI 1.0.0-M6 的流式 + 工具调用
+  // 偶发会丢 tool-call 分片导致回答截断，演示这条链路走同步接口更稳。
+  if(mode === 'sync'){
+    bub.textContent = '正在为您处理…';
+    try{
+      await syncAnswer(await ensureSession(), question, bub);
+    }catch(e){
+      renderCitations(bub, '请求失败：'+e.message);
+    }finally{
+      busy = false; $('#send').disabled = false; $('#q').focus();
+    }
+    return;
+  }
+
+  try{
+    const sid = await ensureSession();
+    const resp = await fetch('/api/chat/stream',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','X-User-Id':USER_ID,'Accept':'text/event-stream'},
+      body: JSON.stringify({sessionId: sid, question})
+    });
+    if(!resp.ok || !resp.body) throw new Error('HTTP '+resp.status);
+
+    const reader = resp.body.getReader();
+    const dec = new TextDecoder('utf-8');
+    let raw = '';
+    while(true){
+      const {value, done} = await reader.read();
+      if(done) break;
+      raw += dec.decode(value,{stream:true});
+      // 解析 SSE：按空行切块，取 data: 后面的文本
+      const parts = raw.split('\n\n');
+      raw = parts.pop();
+      for(const block of parts){
+        const line = block.split('\n').filter(l=>l.startsWith('data:')).map(l=>l.slice(5)).join('\n');
+        if(!line) continue;
+        buf += line.replace(/^\s/,'');
+        renderCitations(bub, buf);
+      }
+    }
+    if(!buf.trim()) throw new Error('流式无返回');
+  }catch(e){
+    console.warn('[stream] 失败，转同步接口：', e);
+    try{
+      if(!buf.trim()){ bub.textContent=''; await syncAnswer(await ensureSession(), question, bub); }
+    }catch(e2){
+      renderCitations(bub, '请求失败：'+e2.message);
+    }
+  }finally{
+    busy = false; $('#send').disabled = false; $('#q').focus();
+  }
+}
+$('#send').onclick = send;
+$('#q').addEventListener('keydown', e=>{ if(e.key==='Enter') send(); });
+document.querySelectorAll('.quick button').forEach(b=>{
+  b.onclick = ()=>{ $('#q').value = b.dataset.q; send(b.dataset.mode || 'stream'); };
+});
+
+/* ---------- 知识库检索 ---------- */
+$('#rsearch').onclick = async ()=>{
+  const q = $('#rq').value.trim();
+  if(!q) return;
+  $('#hits').innerHTML = '<div class="empty">检索中…</div>';
+  try{
+    const r = await fetch('/api/knowledge/search?q='+encodeURIComponent(q));
+    const j = await r.json();
+    const d = j.data || {};
+    if(!d.citations || !d.citations.length){
+      $('#hits').innerHTML = '<div class="empty">未命中（相似度低于阈值 → 直接拒答，不调模型）</div>';
+      return;
+    }
+    $('#hits').innerHTML =
+      '<div style="font-size:12.5px;color:#5b6470;margin-bottom:10px">'+
+      '命中 '+d.citations.length+' 段 ｜ 最高相似度 '+Number(d.topScore).toFixed(4)+
+      ' ｜ 阈值 0.45 以下拒答</div>'+
+      d.citations.map(c=>`
+        <div class="hit">
+          <div class="h"><span class="no">[${c.no}] ${esc(c.title)}</span>
+            <span class="score">similarity ${Number(d.topScore).toFixed(3)}</span></div>
+          <div class="snippet">${esc(c.snippet)}</div>
+        </div>`).join('');
+  }catch(e){
+    $('#hits').innerHTML = '<div class="empty">检索失败：'+esc(e.message)+'</div>';
+  }
+};
+$('#rq').addEventListener('keydown', e=>{ if(e.key==='Enter') $('#rsearch').click(); });
+
+/* ---------- 坐席审批 ---------- */
+async function loadAudit(){
+  const box = $('#audit');
+  box.innerHTML = '<div class="empty">加载中…</div>';
+  try{
+    const r = await fetch('/api/admin/audit/pending');
+    const j = await r.json();
+    const list = j.data || [];
+    if(!list.length){ box.innerHTML = '<div class="empty">暂无待审任务（先在第 1 个 Tab 发一条大额退款申请）</div>'; return; }
+    // 顶部统计：让工作台看起来像个真的后台，而不是一张光秃秃的表
+    const high = list.filter(t=>t.riskLevel==='HIGH').length;
+    const medium = list.filter(t=>t.riskLevel==='MEDIUM').length;
+    const total = list.reduce((s,t)=>{
+      const m = /¥([\d.]+)/.exec(t.triggerReason||'');
+      return s + (m ? parseFloat(m[1]) : 0);
+    },0);
+    const stats = `<div class="stats">
+        <div class="stat"><b>${list.length}</b><span>待审任务</span></div>
+        <div class="stat"><b>${high}</b><span>高风险（≥ ¥500）</span></div>
+        <div class="stat"><b>${medium}</b><span>中风险（≥ ¥200）</span></div>
+        <div class="stat"><b>¥${total.toFixed(2)}</b><span>涉及金额合计</span></div>
+      </div>`;
+    box.innerHTML = stats + `<table>
+      <thead><tr><th>任务</th><th>退款单</th><th>风险</th><th>触发原因</th><th>时间</th><th>操作</th></tr></thead>
+      <tbody>${list.map(t=>`
+        <tr>
+          <td>#${t.id}</td>
+          <td>${t.refundId}</td>
+          <td><span class="pill ${t.riskLevel}">${t.riskLevel}</span></td>
+          <td>${esc(t.triggerReason)}</td>
+          <td>${(t.createdAt||'').replace('T',' ').slice(0,19)}</td>
+          <td>
+            <button class="btn-ghost" data-decide="true" data-id="${t.id}">通过</button>
+            <button class="btn-ghost" data-decide="false" data-id="${t.id}">驳回</button>
+          </td>
+        </tr>`).join('')}</tbody></table>`;
+    box.querySelectorAll('[data-decide]').forEach(b=>{
+      b.onclick = async ()=>{
+        const approve = b.dataset.decide === 'true';
+        await fetch(`/api/admin/audit/${b.dataset.id}/decide?approve=${approve}&remark=`+
+          encodeURIComponent(approve?'金额与规则核对一致，通过':'不符合退货条件，驳回'),
+          {method:'POST',headers:{'X-Admin':'seat01'}});
+        toast(approve?'已通过，退款进入打款流程':'已驳回，已通知用户');
+        loadAudit();
+      };
+    });
+  }catch(e){
+    box.innerHTML = '<div class="empty">加载失败：'+esc(e.message)+'</div>';
+  }
+}
+$('#refresh').onclick = loadAudit;
+</script>
+</body>
+</html>

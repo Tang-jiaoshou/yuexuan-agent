@@ -1,0 +1,35 @@
+# 悦选商城 AI 客服 Agent —— 本地依赖（MySQL / PostgreSQL+pgvector / Redis）
+# 启动：docker compose up -d
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: xh-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: "123456"
+      MYSQL_DATABASE: yuexuan_mall
+      TZ: Asia/Shanghai
+    ports:
+      - "13306:3306"        # 用 13306，避免和你本机已装的 MySQL 3306 冲突
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - ./sql:/docker-entrypoint-initdb.d     # 首次启动自动执行 schema.sql
+
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: xh-pgvector
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: yuexuan_vector
+    ports:
+      - "15432:5432"        # 用 15432，避免和你本机已装的 PostgreSQL 5432 冲突
+    volumes:
+      - xh-pg-data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7
+    container_name: xh-redis
+    ports:
+      - "16379:6379"        # 用 16379，避免冲突
+
+volumes:
+  xh-pg-data:

@@ -1,0 +1,29 @@
+# ============================================================
+# 本机直跑配置示例（不使用 Docker 依赖时）
+#
+# 用法：复制为 application-local.yml，填入本机数据库账号密码后：
+#   java -jar target/yuexuan-agent-1.0.0.jar --spring.profiles.active=local
+#
+# 说明：默认 application.yml 走 MySQL + Docker 端口；
+# 本 profile 改为使用本机 PostgreSQL 17（业务库 + pgvector 向量库）与 Redis，
+# 代码逻辑完全一致，仅数据源不同。
+# ============================================================
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/yuexuan_mall
+    username: your_pg_user
+    password: your_pg_password
+    driver-class-name: org.postgresql.Driver
+
+  data:
+    redis:
+      host: localhost
+      port: 6379          # 本机 Redis 默认端口
+
+app:
+  vector:
+    datasource:
+      url: jdbc:postgresql://localhost:5432/yuexuan_vector
+      username: your_pg_user
+      password: your_pg_password
+      driver-class-name: org.postgresql.Driver

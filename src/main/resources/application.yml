@@ -1,0 +1,67 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: yuexuan-agent
+
+  # ============ 业务库：MySQL（订单、退款、审核任务、会话）============
+  datasource:
+    url: jdbc:mysql://localhost:13306/yuexuan_mall?useSSL=false&serverTimezone=Asia/Shanghai&characterEncoding=utf8&allowPublicKeyRetrieval=true
+    username: root
+    password: 123456
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  # ============ 缓存 / 会话 / 幂等：Redis ============
+  data:
+    redis:
+      host: localhost
+      port: 16379
+      database: 0
+      timeout: 3s
+
+  # ============ 大模型：通义千问（OpenAI 兼容协议）============
+  ai:
+    openai:
+      base-url: https://dashscope.aliyuncs.com/compatible-mode
+      api-key: ${DASHSCOPE_API_KEY:sk-placeholder}
+      chat:
+        options:
+          model: qwen-plus
+          temperature: 0.3
+      embedding:
+        options:
+          model: text-embedding-v4
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true          # 数据库下划线 -> Java 驼峰
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+# ============ 项目自定义配置 ============
+app:
+  vector:
+    # 独立数据源：向量库 PostgreSQL + pgvector
+    datasource:
+      url: jdbc:postgresql://localhost:15432/yuexuan_vector
+      username: postgres
+      password: postgres
+      driver-class-name: org.postgresql.Driver
+    dimensions: 1024          # text-embedding-v4 默认 1024 维
+    table-name: policy_vectors
+  rag:
+    vector-top-k: 20          # 向量召回条数
+    keyword-top-k: 20         # 关键词召回条数
+    final-top-n: 8            # RRF 融合后保留条数
+    rrf-k: 60                 # RRF 平滑参数
+    min-similarity: 0.45      # 低于这个相似度直接拒答，不调模型
+  refund:
+    deadline-days: 7          # 退货时效
+    high-risk-amount: 500     # >= 500 元 转人工
+    medium-risk-amount: 200   # >= 200 元 转人工
+    auto-approve-amount: 200  # < 200 元 自动通过
+
+logging:
+  level:
+    com.yuexuan.agent: debug
+    org.springframework.ai: debug
